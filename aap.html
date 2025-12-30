@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HomeCart |Stationery</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background-color: #f1f5f9; color: #334155; }
+        .product-card { transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
+        .product-card:hover { transform: translateY(-4px); box-shadow: 0 12px 20px -5px rgba(0, 0, 0, 0.1); }
+        #detail-panel { transition: transform 0.4s ease-out; transform: translateY(100%); }
+        #detail-panel.open { transform: translateY(0); }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+    </style>
+</head>
+<body class="pb-36">
+
+    <nav class="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-slate-200 p-4">
+        <div class="max-w-md mx-auto flex justify-between items-center">
+            <h1 class="text-2xl font-black text-blue-600 italic">HomeCart</h1>
+            <div class="bg-blue-600 text-white px-4 py-2 rounded-2xl font-bold shadow-lg shadow-blue-200">
+                🛒 <span id="cart-count">0</span>
+            </div>
+        </div>
+    </nav>
+
+    <div class="p-4 max-w-md mx-auto space-y-4">
+        <input type="text" id="search" onkeyup="filterItems()" placeholder="Search office supplies..." 
+               class="w-full bg-white border border-slate-200 rounded-2xl p-4 text-sm shadow-sm focus:ring-2 focus:ring-blue-500 outline-none">
+        
+        <div class="flex gap-2 overflow-x-auto no-scrollbar">
+            <button onclick="setCat('All')" class="bg-blue-600 text-white px-5 py-2 rounded-full text-xs font-bold">All</button>
+            <button onclick="setCat('Office')" class="bg-white text-slate-600 px-5 py-2 rounded-full text-xs font-bold shadow-sm border border-slate-200">Office Pro</button>
+            <button onclick="setCat('Stationery')" class="bg-white text-slate-600 px-5 py-2 rounded-full text-xs font-bold shadow-sm border border-slate-200">Stationery</button>
+        </div>
+    </div>
+
+    <main id="item-grid" class="max-w-md mx-auto px-4 grid grid-cols-2 gap-4">
+        </main>
+
+    <div id="overlay" onclick="closePanel()" class="fixed inset-0 bg-slate-900/60 hidden z-[60] backdrop-blur-sm"></div>
+    <div id="detail-panel" class="fixed bottom-0 left-0 right-0 bg-white rounded-t-[3rem] p-8 z-[70] max-w-md mx-auto shadow-2xl">
+        <div class="w-12 h-1 bg-slate-200 rounded-full mx-auto mb-6"></div>
+        <div id="panel-content" class="text-center">
+            <div id="p-icon" class="text-7xl mb-4 bg-slate-50 w-24 h-24 flex items-center justify-center mx-auto rounded-3xl"></div>
+            <h2 id="p-name" class="text-2xl font-black mb-1"></h2>
+            <p id="p-desc" class="text-xs text-slate-400 mb-6 px-4 uppercase tracking-widest font-bold"></p>
+            <div class="flex items-center justify-between mt-4">
+                <span id="p-price" class="text-3xl font-black text-blue-600"></span>
+                <button onclick="addToCart()" class="bg-blue-600 text-white px-10 py-4 rounded-2xl font-black shadow-xl active:scale-95 transition">
+                    ADD TO CART
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="max-w-md mx-auto p-4 mt-8">
+        <div class="bg-slate-800 text-white p-6 rounded-3xl text-center">
+            <h3 class="font-bold mb-2">Help us improve HomeCart!</h3>
+            <div class="flex justify-center gap-2 mb-4 text-xl">
+                <span class="cursor-pointer">★</span><span class="cursor-pointer">★</span><span class="cursor-pointer">★</span><span class="cursor-pointer">★</span><span class="cursor-pointer text-slate-600">★</span>
+            </div>
+            <button onclick="alert('Thanks for your feedback!')" class="text-xs font-bold border border-slate-500 px-4 py-2 rounded-lg">Write a Review</button>
+        </div>
+    </div>
+
+    <div id="cart-bar" class="fixed bottom-8 left-4 right-4 bg-white p-5 rounded-3xl shadow-[0_20px_50px_rgba(0,0,0,0.2)] hidden z-50 max-w-md mx-auto border border-slate-100">
+        <div class="flex justify-between items-center">
+            <div>
+                <p class="text-[10px] font-bold text-slate-400">SUBTOTAL</p>
+                <p class="text-xl font-black text-slate-800">₹<span id="total-val">0</span></p>
+            </div>
+            <button class="bg-blue-600 text-white px-8 py-3 rounded-2xl font-black text-sm shadow-lg shadow-blue-100">Checkout</button>
+        </div>
+    </div>
+
+    <script>
+        const products = [
+            // NEW OFFICE ITEMS
+            { name: "Clip Folder (A4)", price: 65, icon: "📋", cat: "Stationery", desc: "Heavy-duty plastic clip" },
+            { name: "Expanding File", price: 220, icon: "📁", cat: "Stationery", desc: "12 pockets with labels" },
+            { name: "Binder Clips (Medium)", price: 45, icon: "📎", cat: "Stationery", desc: "Box of 12 black clips" },
+            { name: "Paper Clips (Color)", price: 30, icon: "🔗", cat: "Stationery", desc: "Vinyl coated assorted" },
+            { name: "Heavy Stapler", price: 145, icon: "🖇️", cat: "Stationery", desc: "Up to 30 sheets capacity" },
+            { name: "Staples (No. 10)", price: 20, icon: "📦", cat: "Stationery", desc: "1000 staples per box" },
+            { name: "Brown Packing Tape", price: 45, icon: "🎞️", cat: "Stationery", desc: "2-inch wide roll" },
+            { name: "Desk Organizer", price: 350, icon: "📥", cat: "Stationery", desc: "Mesh metal 3-tier tidy" },
+            { name: "Scientific Calculator", price: 850, icon: "🔢", cat: "Stationery", desc: "Dual powered 240 functions" },
+            { name: "USB Drive (64GB)", price: 599, icon: "💾", cat: "Stationery", desc: "USB 3.0 high speed" },
+            { name: "Rubber Bands (Pkt)", price: 25, icon: "⭕", cat: "Stationery", desc: "100g elastic band pack" },
+            { name: "Push Pins / T-Pins", price: 40, icon: "📍", cat: "Stationery", desc: "Assorted board pins" },
+            { name: "A4 Paper Bundle", price: 320, icon: "📄", cat: "Stationery", desc: "500 sheets / 75 GSM" },
+            { name: "Envelopes (Pack 10)", price: 50, icon: "✉️", cat: "Stationery", desc: "Premium white self-seal" },
+            { name: "Table Calendar 2024", price: 180, icon: "📅", cat: "Stationery", desc: "Monthly view desk stand" },
+            
+            // PREVIOUS STATIONERY
+            { name: "Black Gel Pen", price: 20, icon: "✒️", cat: "Stationery", desc: "Smooth ink flow" },
+            { name: "Blue Ball Pen", price: 10, icon: "🖋️", cat: "Stationery", desc: "Classic writing" }
+        ];
+
+        let cartTotal = 0, cartCount = 0, currentItem = null, activeCat = 'All';
+
+        function render(data = products) {
+            const grid = document.getElementById('item-grid');
+            grid.innerHTML = data.map(item => `
+                <div onclick="openPanel('${item.name}')" class="bg-white p-5 rounded-[2rem] product-card border border-slate-100 flex flex-col justify-between cursor-pointer">
+                    <div>
+                        <div class="text-4xl mb-4 p-4 bg-slate-50 rounded-2xl w-fit mx-auto">${item.icon}</div>
+                        <h3 class="text-[10px] font-bold text-slate-500 leading-tight uppercase text-center">${item.name}</h3>
+                    </div>
+                    <p class="text-sm font-black text-blue-600 mt-4 text-center">₹${item.price}</p>
+                </div>
+            `).join('');
+        }
+
+        function openPanel(name) {
+            currentItem = products.find(p => p.name === name);
+            document.getElementById('p-name').innerText = currentItem.name;
+            document.getElementById('p-price').innerText = "₹" + currentItem.price;
+            document.getElementById('p-icon').innerText = currentItem.icon;
+            document.getElementById('p-desc').innerText = currentItem.desc;
+            document.getElementById('overlay').classList.remove('hidden');
+            document.getElementById('detail-panel').classList.add('open');
+        }
+
+        function closePanel() {
+            document.getElementById('overlay').classList.add('hidden');
+            document.getElementById('detail-panel').classList.remove('open');
+        }
+
+        function addToCart() {
+            cartTotal += currentItem.price;
+            cartCount++;
+            document.getElementById('cart-count').innerText = cartCount;
+            document.getElementById('total-val').innerText = cartTotal;
+            document.getElementById('cart-bar').classList.remove('hidden');
+            closePanel();
+        }
+
+        function setCat(cat) {
+            activeCat = cat;
+            filterItems();
+        }
+
+        function filterItems() {
+            const q = document.getElementById('search').value.toLowerCase();
+            const filtered = products.filter(p => 
+                p.name.toLowerCase().includes(q) && (activeCat === 'All' || p.cat === activeCat)
+            );
+            render(filtered);
+        }
+
+        render();
+    </script>
+</body>
+</html>
